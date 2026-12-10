@@ -7,6 +7,8 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -27,6 +29,9 @@ jobs:
   test:
     name: Test (Python ${{ matrix.python-version }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -40,12 +45,20 @@ jobs:
         run: uv sync --locked --extra dev --python ${{ matrix.python-version }}
 
       - name: Run tests
-        run: uv run --locked --python ${{ matrix.python-version }} pytest src/ --cov=hamster --cov-report=xml
+        run: uv run --locked --python ${{ matrix.python-version }} pytest src/ --cov=hamster_mcp --cov-report=xml
+
+      - name: Validate coverage report
+        run: uv run --locked --python ${{ matrix.python-version }} python scripts/check-coverage.py coverage.xml
 
       - name: Upload coverage
-        if: matrix.python-version == '3.14'
+        if: >-
+          matrix.python-version == '3.14' &&
+          (github.event_name != 'pull_request' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           files: coverage.xml
+          disable_search: true
           flags: python
-          fail_ci_if_error: false
+          use_oidc: true
+          fail_ci_if_error: true
