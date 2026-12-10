@@ -17,6 +17,9 @@ jobs:
 
   python:
     uses: ./.github/workflows/reflow-python.yml
+    permissions:
+      contents: read
+      id-token: write
 
   validate:
     uses: ./.github/workflows/validate.yml
